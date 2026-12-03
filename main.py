@@ -207,10 +207,10 @@ def tool_diff_document(branch: str) -> str:
 
 TOOL_IMPL = {
     "list_documents": lambda: tool_list_documents(),
-    "read_document": lambda p: tool_read_document(p),
+    "read_document": lambda path: tool_read_document(path),
     "propose_edit": lambda path, new_content, action, pr_title, pr_body:
         tool_propose_edit(path, new_content, action, pr_title, pr_body),
-    "diff_document": lambda b: tool_diff_document(b),
+    "diff_document": lambda branch: tool_diff_document(branch),
 }
 
 
