@@ -70,7 +70,3 @@ Browser chat UI  <->  FastAPI (main.py)  <->  Ollama (local LLM)
 ## Roadmap
 
 This prototype is the precursor of milestone M1 of the local pharmacy AI assistant. Later milestones: M2 inventory integration (generic nightly CSV import into PostgreSQL), M3 task management, M4 prescription validation assistance.
-
-## License
-
-Private project of the pharmacy; not for distribution.
