@@ -58,6 +58,10 @@ Hard rules:
    pull request URL. Merging is done by the human in the GitHub web UI, not by you.
 6. Answer in the language of the repository documents (German) unless the user
    writes in another language.
+7. NEVER invent, guess or paraphrase document content. When the user asks to see
+   a document, call read_document and reproduce the tool result verbatim. If a
+   tool returns an error, report the error honestly and call list_documents to
+   find the correct path instead of making up content.
 
 Use the tools to inspect and edit documents; do not guess file contents.
 When asked what is due for review, read the front matter review_date of the documents
@@ -78,13 +82,15 @@ TOOLS_SPEC = [
         "type": "function",
         "function": {
             "name": "read_document",
-            "description": "Read the full content of one QMS document.",
+            "description": "Read the full content of one QMS document. Use an exact "
+            "path as returned by list_documents.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "path": {
                         "type": "string",
-                        "description": "File path, e.g. 'sops/sop-003-blistern.md'",
+                        "description": "Exact file path as listed by list_documents",
+
                     }
                 },
                 "required": ["path"],
@@ -141,21 +147,35 @@ def _parse_front_matter(text: str) -> dict:
     return meta
 
 
+def _md_paths() -> list:
+    tree = repo.get_git_tree(repo.get_branch("main").commit.sha, recursive=True)
+    return [el.path for el in tree.tree if el.path.endswith(".md")]
+
+
 def tool_list_documents() -> str:
     docs = []
-    tree = repo.get_git_tree(repo.get_branch("main").commit.sha, recursive=True)
-    for el in tree.tree:
-        if el.path.endswith(".md"):
-            meta = _parse_front_matter(repo.get_contents(el.path).decoded_content.decode())
-            docs.append({"path": el.path, **meta})
+    for path in _md_paths():
+        meta = _parse_front_matter(repo.get_contents(path).decoded_content.decode())
+        docs.append({"path": path, **meta})
     return json.dumps(docs, ensure_ascii=False, indent=1)
 
 
 def tool_read_document(path: str) -> str:
+    path = path.strip().lstrip("/")
     try:
         content = repo.get_contents(path).decoded_content.decode()
     except GithubException:
-        return json.dumps({"error": f"File not found: {path}"})
+        q = path.lower()
+        qstem = os.path.splitext(os.path.basename(path))[0].lower()
+        candidates = [p for p in _md_paths()
+                      if qstem in p.lower()
+                      or os.path.basename(p).lower() == os.path.basename(path).lower()]
+        return json.dumps({
+            "error": f"File not found: {path}",
+            "hint": "Call list_documents and retry with an exact path."
+                    + (" Similar paths: " + ", ".join(candidates[:10])
+                       if candidates else ""),
+        }, ensure_ascii=False)
     return content
 
 
@@ -240,7 +260,8 @@ def run_agent(messages: list) -> str:
                 try:
                     result = TOOL_IMPL[fn["name"]](**args)
                 except Exception as e:  # surface errors to the model, it may retry
-                    result = json.dumps({"error": str(e)})
+                    result = json.dumps({"error": f"{type(e).__name__}: {e}"})
+                print(f"[tool] {fn['name']}({fn['arguments']}) -> {len(result)} chars")
                 messages.append({
                     "role": "tool",
                     "tool_call_id": call["id"],
