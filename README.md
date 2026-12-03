@@ -20,6 +20,8 @@ Browser chat UI  <->  FastAPI (main.py)  <->  Ollama (local LLM)
 | File | Purpose |
 |---|---|
 | `main.py` | The complete prototype: FastAPI server, GitHub tools, agent loop, embedded chat UI |
+| `requirements.txt` | Pinned Python dependencies |
+| `.env.example` | Template for the required environment variables |
 
 ## Setup
 
@@ -29,30 +31,47 @@ Browser chat UI  <->  FastAPI (main.py)  <->  Ollama (local LLM)
    ollama pull mistral-small3.2
    ```
 
-2. Install Python dependencies:
+2. Clone the repository and create a dedicated virtual environment:
 
    ```bash
-   pip install fastapi uvicorn requests pygithub python-dotenv
+   git clone https://github.com/turpid-monkey/qms-assistant.git
+   cd qms-assistant
+   python3 -m venv .venv
+   source .venv/bin/activate        # Windows: .venv\Scripts\activate
    ```
 
-3. Create a fine-grained GitHub personal access token (scopes: only the QMS docs repository; permissions: Contents read/write, Pull requests read/write).
+3. Install the dependencies into the environment:
 
-4. Create a `.env` file next to `main.py` (never commit it):
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Create a fine-grained GitHub personal access token (scopes: only the QMS docs repository; permissions: Contents read/write, Pull requests read/write).
+
+5. Create a `.env` file next to `main.py` from the template (never commit it):
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Fill in:
 
    ```
    GITHUB_TOKEN=github_pat_xxx...
-   QMS_REPO=your-username/qms-docs-test
+   QMS_REPO=turpid-monkey/qms-docs-test
    OLLAMA_HOST=http://localhost:11434
    MODEL=mistral-small3.2
    ```
 
-5. Run:
+6. Run (from the activated environment):
 
    ```bash
    uvicorn main:app --host 0.0.0.0 --port 8000
    ```
 
-6. Open <http://localhost:8000> in a browser.
+   For development with auto-restart on code changes: `uvicorn main:app --reload`
+
+7. Open <http://localhost:8000> in a browser.
 
 ## Example prompts
 
@@ -70,3 +89,7 @@ Browser chat UI  <->  FastAPI (main.py)  <->  Ollama (local LLM)
 ## Roadmap
 
 This prototype is the precursor of milestone M1 of the local pharmacy AI assistant. Later milestones: M2 inventory integration (generic nightly CSV import into PostgreSQL), M3 task management, M4 prescription validation assistance.
+
+## License
+
+Private project of the pharmacy; not for distribution.
